@@ -1,0 +1,10 @@
+# Prometheus local: raspa la app que corre dentro de docker compose (servicio "app").
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: service-platform
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8080"]

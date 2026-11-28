@@ -3,6 +3,8 @@ services:
     name: service-platform-api
     env: docker
     plan: free
+    # Render usa esta ruta publica para saber si el servicio esta sano (ver SecurityConfig)
+    healthCheckPath: /actuator/health
     region: ohio
     envVars:
       - key: PORT
@@ -14,6 +16,9 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: JWT_SECRET
+        generateValue: true
+      # Protege /actuator/prometheus: el scraper externo debe enviar el header X-Metrics-Token
+      - key: METRICS_TOKEN
         generateValue: true
       - key: CORS_ORIGINS
         # Orígenes permitidos por CORS (sin comodín). REEMPLAZAR por la URL real del frontend desplegado,
