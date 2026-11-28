@@ -1,5 +1,7 @@
 package com.udea.service_platform.modules.services.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.core.security.UserDetailsImpl;
 import com.udea.service_platform.modules.services.dto.BloqueoRequest;
 import com.udea.service_platform.modules.services.dto.BloqueoResponse;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "Bloqueos", description = "Bloqueos de agenda del proveedor.")
 @RestController
 @RequestMapping("/api/blocks")
 @RequiredArgsConstructor
@@ -27,6 +30,7 @@ public class BloqueoController {
 
     private final BloqueoService bloqueoService;
 
+    @Operation(summary = "Crear bloqueo de agenda")
     @PostMapping("/provider")
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<BloqueoResponse> createBlock(
@@ -36,6 +40,7 @@ public class BloqueoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Listar bloqueos activos del proveedor")
     @GetMapping("/provider")
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<List<BloqueoResponse>> getActiveBlocks(
@@ -44,6 +49,7 @@ public class BloqueoController {
         return ResponseEntity.ok(responses);
     }
 
+    @Operation(summary = "Eliminar bloqueo de agenda")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<Void> deleteBlock(

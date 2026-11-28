@@ -1,5 +1,7 @@
 package com.udea.service_platform.modules.services.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.core.security.UserDetailsImpl;
 import com.udea.service_platform.modules.services.dto.AforoRequest;
 import com.udea.service_platform.modules.services.dto.ServiceRequest;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
+@Tag(name = "Servicios", description = "Catálogo público y gestión de servicios del proveedor.")
 @RestController
 @RequestMapping("/api/services")
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class ServiceController {
 
     private final ServiceService serviceService;
 
+    @Operation(summary = "Crear servicio")
     @PostMapping
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<ServiceResponse> createService(
@@ -33,6 +37,7 @@ public class ServiceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Actualizar servicio")
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<ServiceResponse> updateService(
@@ -43,6 +48,7 @@ public class ServiceController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Inactivar servicio")
     @PatchMapping("/{id}/inactivate")
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<ServiceResponse> inactivateService(
@@ -52,6 +58,7 @@ public class ServiceController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Actualizar aforo del servicio")
     @PatchMapping("/{id}/aforo")
     @PreAuthorize("hasRole('PROVEEDOR')")
     public ResponseEntity<ServiceResponse> updateAforo(
@@ -63,6 +70,7 @@ public class ServiceController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Catálogo público de servicios")
     @GetMapping
     public ResponseEntity<Page<ServiceResponse>> getPublicCatalog(
             @RequestParam(required = false) Long providerId,

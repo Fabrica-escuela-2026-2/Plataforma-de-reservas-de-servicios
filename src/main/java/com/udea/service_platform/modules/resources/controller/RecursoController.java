@@ -1,5 +1,6 @@
 package com.udea.service_platform.modules.resources.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.core.security.UserDetailsImpl;
 import com.udea.service_platform.modules.resources.dto.RecursoRequest;
 import com.udea.service_platform.modules.resources.dto.RecursoResponse;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Recursos", description = "Recursos físicos de los servicios.")
 @RestController
 @RequestMapping("/api/resources")
 @RequiredArgsConstructor

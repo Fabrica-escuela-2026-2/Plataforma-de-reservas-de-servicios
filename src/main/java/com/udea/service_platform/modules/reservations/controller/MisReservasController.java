@@ -1,5 +1,7 @@
 package com.udea.service_platform.modules.reservations.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.core.security.UserDetailsImpl;
 import com.udea.service_platform.modules.reservations.dto.MisReservasResponse;
 import com.udea.service_platform.modules.reservations.service.MisReservasService;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * reservations of his services (with each client's contact). Newest first.
  * Anyone else (e.g. an admin) is rejected with 403 and anonymous callers with 401.
  */
+@Tag(name = "Mis reservas", description = "Reservas del usuario autenticado.")
 @RestController
 @RequestMapping("/api/reservations")
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class MisReservasController {
 
     private final MisReservasService misReservasService;
 
+    @Operation(summary = "Mis reservas")
     @GetMapping("/mine")
     @PreAuthorize("hasAnyRole('CLIENTE', 'PROVEEDOR')")
     public ResponseEntity<MisReservasResponse> getMyReservations(

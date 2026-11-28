@@ -1,5 +1,6 @@
 package com.udea.service_platform.modules.reservations.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.core.exception.ForbiddenOperationException;
 import com.udea.service_platform.modules.core.security.UserDetailsImpl;
 import com.udea.service_platform.modules.reservations.dto.ReservaRequest;
@@ -21,6 +22,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Reservas", description = "Creación y gestión de reservas.")
 @RestController
 @RequestMapping("/api/reservations")
 @RequiredArgsConstructor
