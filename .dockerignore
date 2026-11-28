@@ -4,3 +4,6 @@ build/
 .gradle/
 .git/
 .env*
+# Contexto de build solo con lo necesario; documentacion y observabilidad no entran en la imagen
+observability/
+docs/
