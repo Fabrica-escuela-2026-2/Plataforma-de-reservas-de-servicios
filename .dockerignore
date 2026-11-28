@@ -1,0 +1,6 @@
+# Contexto mínimo para construir la imagen (multi-stage Dockerfile):
+# solo se copian gradlew/, gradle/, build.gradle, settings.gradle y src/.
+build/
+.gradle/
+.git/
+.env*
