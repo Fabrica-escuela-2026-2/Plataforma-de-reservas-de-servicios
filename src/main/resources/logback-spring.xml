@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging por defecto: consola en formato legible con el traceId asignado por
+  TraceIdFilter (seccion 3.1/3.3: logs estructurados y correlacion de errores).
+
+  Logs JSON estructurados (para colectores locales o un agente externo): activar el
+  perfil "json-logs", p. ej. SPRING_PROFILES_ACTIVE=json-logs (o el argumento
+  spring.profiles.active=json-logs). El encoder incluye automaticamente las variables
+  MDC, por lo que cada linea JSON lleva "traceId". Sin el perfil, la salida de consola
+  (y por tanto la de ./gradlew test) se mantiene en texto plano.
+-->
+<configuration>
+    <springProperty scope="context" name="appName" source="spring.application.name"
+                    defaultValue="service-platform"/>
+
+    <property name="CONSOLE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} [traceId:%X{traceId}] %msg%n"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <springProfile name="json-logs">
+        <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <customFields>{"service":"${appName}"}</customFields>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!json-logs">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+</configuration>

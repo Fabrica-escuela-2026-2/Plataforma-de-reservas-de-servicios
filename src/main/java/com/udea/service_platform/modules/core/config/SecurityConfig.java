@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -19,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -47,7 +50,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
-                                           CorsConfigurationSource corsConfigurationSource) throws Exception {
+                                           CorsConfigurationSource corsConfigurationSource,
+                                           @Value("${app.metrics.token:}") String metricsToken) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(csrf -> csrf.disable())
@@ -59,6 +63,11 @@ public class SecurityConfig {
                 // Rutas públicas de Swagger / OpenAPI
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/users/register", "/api/roles", "/api/auth/login", "/error").permitAll()
+                // Observabilidad: sonda de salud publica (health checks de Render) y metricas
+                // opcionamente protegidas con el header X-Metrics-Token (app.metrics.token).
+                // El resto de /actuator/** sigue tras la autenticacion.
+                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/actuator/prometheus").access(metricsAccess(metricsToken))
                 .requestMatchers(HttpMethod.GET, "/api/services").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/services").hasRole("PROVEEDOR")
                 .requestMatchers(HttpMethod.PUT, "/api/services/**").hasRole("PROVEEDOR")
@@ -70,6 +79,21 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Autoriza {@code /actuator/prometheus} sin token cuando {@code app.metrics.token}
+     * esta vacio (desarrollo/local); si tiene valor, exige el header {@code X-Metrics-Token}
+     * con ese mismo valor (scraper externo o Grafana Cloud contra Render).
+     */
+    private static AuthorizationManager<RequestAuthorizationContext> metricsAccess(String metricsToken) {
+        return (authentication, context) -> {
+            if (metricsToken == null || metricsToken.isBlank()) {
+                return new AuthorizationDecision(true);
+            }
+            String provided = context.getRequest().getHeader("X-Metrics-Token");
+            return new AuthorizationDecision(metricsToken.equals(provided));
+        };
     }
 
     /**
