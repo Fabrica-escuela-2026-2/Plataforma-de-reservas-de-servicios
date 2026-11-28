@@ -53,9 +53,9 @@ public class RecursoMigration implements SmartInitializingSingleton {
             + "GROUP BY id_recursos, usuario_proveedor ORDER BY id_recursos, usuario_proveedor";
     private static final String SQL_EXISTE_RECURSO = "SELECT id_recurso FROM \"Recursos\" WHERE id_recurso = ?";
     private static final String SQL_CREAR_CON_ID = "INSERT INTO \"Recursos\" "
-            + "(id_recurso, nombre, id_proveedor, activo) VALUES (?, ?, ?, true)";
+            + "(id_recurso, nombre, descripcion, id_proveedor, activo) VALUES (?, ?, 'Recurso asignado durante migracion', ?, true)";
     private static final String SQL_CREAR_CON_ID_DEVOLVIENDO_ID = "INSERT INTO \"Recursos\" "
-            + "(id_recurso, nombre, id_proveedor, activo) VALUES (?, ?, ?, true) RETURNING id_recurso";
+            + "(id_recurso, nombre, descripcion, id_proveedor, activo) VALUES (?, ?, 'Recurso asignado durante migracion', ?, true) RETURNING id_recurso"; 
     private static final String SQL_COMPLETAR = "UPDATE \"Recursos\" SET nombre = ?, id_proveedor = ? "
             + "WHERE id_recurso = ? AND (nombre IS NULL OR id_proveedor IS NULL)";
     private static final String SQL_REAPUNTAR = "UPDATE \"Servicios\" SET id_recursos = ? "
@@ -107,6 +107,7 @@ public class RecursoMigration implements SmartInitializingSingleton {
 
     private void agregarColumnas() {
         jdbcTemplate.execute("ALTER TABLE \"Recursos\" ADD COLUMN IF NOT EXISTS nombre varchar(120)");
+        jdbcTemplate.execute("ALTER TABLE \"Recursos\" ADD COLUMN IF NOT EXISTS descripcion text");
         jdbcTemplate.execute("ALTER TABLE \"Recursos\" ADD COLUMN IF NOT EXISTS id_proveedor bigint");
         jdbcTemplate.execute("ALTER TABLE \"Recursos\" ADD COLUMN IF NOT EXISTS activo boolean DEFAULT true");
         jdbcTemplate.execute("UPDATE \"Recursos\" SET activo = true WHERE activo IS NULL");
