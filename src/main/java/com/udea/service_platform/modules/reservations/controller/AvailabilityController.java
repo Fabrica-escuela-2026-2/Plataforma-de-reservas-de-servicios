@@ -1,5 +1,7 @@
 package com.udea.service_platform.modules.reservations.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.reservations.dto.AvailabilityResponse;
 import com.udea.service_platform.modules.reservations.service.AvailabilityService;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
+@Tag(name = "Disponibilidad", description = "Consulta de cupos libres de un servicio.")
 @RestController
 @RequestMapping("/api/availability")
 @RequiredArgsConstructor
@@ -19,6 +22,7 @@ public class AvailabilityController {
 
     private final AvailabilityService availabilityService;
 
+    @Operation(summary = "Consultar disponibilidad de un servicio")
     @GetMapping
     public ResponseEntity<AvailabilityResponse> getAvailability(
             @RequestParam(required = false) Long serviceId,

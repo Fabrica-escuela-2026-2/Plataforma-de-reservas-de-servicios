@@ -1,5 +1,7 @@
 package com.udea.service_platform.modules.notifications.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.udea.service_platform.modules.core.security.UserDetailsImpl;
 import com.udea.service_platform.modules.notifications.dto.NotificacionResponse;
 import com.udea.service_platform.modules.notifications.service.NotificationService;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Notificaciones", description = "Notificaciones del usuario autenticado.")
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
@@ -22,6 +25,7 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
+    @Operation(summary = "Mis notificaciones")
     @GetMapping
     public ResponseEntity<Page<NotificacionResponse>> getMyNotifications(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
