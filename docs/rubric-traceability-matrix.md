@@ -1,0 +1,53 @@
+# Matriz de trazabilidad: requisitos, implementación y pruebas
+
+Relaciona cada requisito de las secciones **3.1** (diseño de la arquitectura y de la API),
+**3.3** (contenedores, observabilidad y documentación) y **3.4** (seguridad mediante tokens)
+con los archivos, endpoints y pruebas que lo cumplen, y con el compromiso de diseño que implica.
+
+> Los requisitos se redactaron a partir del plan de implementación del equipo. Si la rúbrica
+> oficial usa otra redacción o numeración, esta tabla se ajusta sin cambiar la evidencia.
+
+Rutas de código relativas a `src/main/java/com/udea/service_platform/modules/` y de pruebas
+relativas a `src/test/java/com/udea/service_platform/modules/`.
+
+## Sección 3.1: Arquitectura y diseño de la API
+
+| # | Requisito | Implementación | Endpoint / evidencia observable | Pruebas | Compromiso (trade-off) |
+|---|---|---|---|---|---|
+| 3.1.1 | Arquitectura documentada y justificada | Monolito modular con fachadas de consulta: paquetes `users`, `services`, `reservations`, `resources`, `categories`, `notifications`, `core` | [`docs/c4-architecture.md`](c4-architecture.md), [ADR-001](adrs/ADR-001-modular-monolith-and-lookup-facades.md) | Cobertura funcional de cada módulo (más de 700 casos de prueba en el repositorio) | Fronteras por convención, no por compilador; se sugiere ArchUnit o Spring Modulith |
+| 3.1.2 | Versionado de la API | `core/filter/ApiVersionFilter` (cabecera `X-API-Version`, valor por defecto `1`) | `GET /api/**` con `X-API-Version: 99` responde `400 UNSUPPORTED_API_VERSION`; la respuesta devuelve `X-API-Version` | `core/filter/ApiVersionFilterTest`, `core/web/ApiContractIntegrationTest` | Solo existe la versión 1; CORS no declara la cabecera |
+| 3.1.3 | Política de obsolescencia | `ApiVersionFilter` + propiedades `app.api.deprecated-versions` y `app.api.sunset` | Cabeceras `Deprecation: true` y `Sunset` | `ApiVersionFilterTest.emitsDeprecationAndSunsetHeaders_forDeprecatedVersion` | Desactivada por defecto hasta que haya una segunda versión |
+| 3.1.4 | Compatibilidad hacia atrás del contrato JSON | Cambios solo aditivos; rutas `/api/**` intactas | Claves `error`, `message`, `fields`, `jwt` y de paginación sin cambios | `core/exception/ErrorContractLockTest`, `ApiContractIntegrationTest.pagedResponse_keepsOriginalKeysAndAddsLinks` | Evolución más lenta: no se puede renombrar nada |
+| 3.1.5 | Manejo uniforme de errores | `core/exception/GlobalExceptionHandler` (`error`, `message`, `errorCode`, `traceId`, `details`, `fields`) | Tabla de códigos en [ADR-002](adrs/ADR-002-api-versioning-uniform-errors-and-additive-hateoas.md) | `ErrorContractLockTest`, `core/observability/TraceIdObservabilityIntegrationTest` | El filtro de versión escribe su JSON a mano (se ejecuta antes del `DispatcherServlet`) |
+| 3.1.6 | Trazabilidad de peticiones | `core/filter/TraceIdFilter` (MDC, cabecera `X-Trace-Id`, `traceId` en el error) | Cabecera `X-Trace-Id` en toda respuesta | `core/filter/TraceIdFilterTest`, `TraceIdObservabilityIntegrationTest` | Identificador propio, no estándar W3C Trace Context |
+| 3.1.7 | HATEOAS en respuestas paginadas | `core/hateoas/PageLinksResponseAdvice` y `PageWithLinks` (`links`: `self`, `first`, `last`, `prev`, `next`) | `GET /api/services`, `GET /api/notifications`, `GET /api/clients` | `core/hateoas/PageLinksResponseAdviceTest`, `ApiContractIntegrationTest` | Enlaces solo en páginas, sin `spring-boot-starter-hateoas` (decisión de [ADR-002](adrs/ADR-002-api-versioning-uniform-errors-and-additive-hateoas.md)) |
+| 3.1.8 | Consistencia en operaciones críticas (concurrencia) | `ServiceRepository.findByIdForUpdate` (`SELECT … FOR UPDATE`), `reservations/service/ReservationResourceLock` | `POST /api/reservations` | Pruebas de `reservations` (`ReservaServiceImplTest`, `ReservaCreacionControllerTest`) | Bloqueo pesimista: menor concurrencia por servicio a cambio de no sobreocupar |
+
+## Sección 3.3: Contenedores, observabilidad y documentación
+
+| # | Requisito | Implementación | Endpoint / evidencia observable | Pruebas | Compromiso (trade-off) |
+|---|---|---|---|---|---|
+| 3.3.1 | Contenerización de la API | `Dockerfile` (multietapa temurin 21 Alpine, usuario no root, `JAVA_TOOL_OPTIONS`, `HEALTHCHECK`), `.dockerignore`, `render.yaml` | Imagen desplegada en Render | `ObservabilityStackFilesTest` (archivos del stack); build de la imagen en CI de Render | Límite de heap al 75 % de 512 MB |
+| 3.3.2 | Orquestación local | `docker-compose.yml`: `app` 512 MB + `postgres` 384 MB; credenciales por variables de entorno | `docker compose config` | Validación con `docker compose config` y `docker compose --profile observability config` | Solo un servicio: no se justifica Kubernetes/Swarm ([ADR-004](adrs/ADR-004-containerization-and-local-observability.md)) |
+| 3.3.3 | Observabilidad: métricas | `micrometer-registry-prometheus`, buckets SLO de `http.server.requests` en `application.properties` | `GET /actuator/prometheus` | `TraceIdObservabilityIntegrationTest.prometheusEndpoint_exposesMetricsInPrometheusFormat` | Sin Prometheus propio en producción: requiere scraper externo |
+| 3.3.4 | Observabilidad: dashboards | `observability/prometheus/*.yml`, `observability/grafana/provisioning/**`, `observability/grafana/dashboards/service-platform.json` (perfil `observability`, 256 MB c/u) | Grafana en `http://localhost:3001`; Prometheus en `http://localhost:9090/targets` | `core/observability/ObservabilityStackFilesTest` | No se despliegan en Render (512 MB); etiquetas `latest` sin fijar |
+| 3.3.5 | Logs estructurados con correlación | `src/main/resources/logback-spring.xml` (perfil `json-logs`), `TraceIdFilter` | Logs JSON con `traceId` al activar `SPRING_PROFILES_ACTIVE=json-logs` | `TraceIdFilterTest` | Sin colector de logs centralizado |
+| 3.3.6 | Sondas de salud | `SecurityConfig` (`/actuator/health` público), `HEALTHCHECK` del `Dockerfile`, `healthCheckPath` de `render.yaml` | `GET /actuator/health` | `TraceIdObservabilityIntegrationTest.healthEndpoint_isPublicAndReportsUp` | El health check público no expone detalles |
+| 3.3.7 | Documentación de la API | `core/config/OpenApiConfig` (descripción de versionado, esquema `ErrorResponse`, cabecera `X-API-Version`), `@Tag` y `@Operation` en los 13 controladores | `/swagger-ui/index.html`, `/v3/api-docs` | `ApiContractIntegrationTest.openApiDocs_areGenerated_withVersionHeaderAndErrorSchema` | Swagger activo también en producción (público) |
+| 3.3.8 | Pruebas de integración y calidad continua | Pruebas con PostgreSQL embebido (sin Docker); `.github/workflows/sonar.yml` (build, JaCoCo y SonarCloud en cada PR) | Checks de cada pull request | `ApiContractIntegrationTest`, `AuthSessionIntegrationTest`, `TraceIdObservabilityIntegrationTest`, `MetricsTokenGuardIntegrationTest` | Contextos de Spring completos hacen la suite más lenta |
+| 3.3.9 | Documentación de arquitectura | `docs/c4-architecture.md`, `docs/adrs/ADR-001` a `ADR-004`, esta matriz | Diagramas Mermaid (contexto, contenedores, componentes, despliegue) | No aplica | Mantenimiento manual |
+
+## Sección 3.4: Seguridad mediante tokens
+
+| # | Requisito | Implementación | Endpoint / evidencia observable | Pruebas | Compromiso (trade-off) |
+|---|---|---|---|---|---|
+| 3.4.1 | Autenticación con tokens firmados | `core/security/JwtUtil`, `JwtAuthenticationFilter`, `users/controller/AuthController` (BCrypt para contraseñas) | `POST /api/auth/login` devuelve `jwt` | `JwtUtilTest`, `JwtAuthenticationFilterTest`, `users/controller/AuthControllerLoginTest` | Access token de 24 h (reducible a 15-60 min cuando el frontend use el refresh) |
+| 3.4.2 | Identificador único de token (`jti`) | `JwtUtil.generateToken` (`jti` UUID) | Claim `jti` del JWT | `JwtUtilTest.generatedTokens_carryAUniqueJti` | Tokens antiguos sin `jti` siguen válidos hasta expirar |
+| 3.4.3 | Refresh con rotación | `core/security/AuthSessionService`, `RefreshTokenStore` (hash SHA-256, un solo uso, 168 h) | `POST /api/auth/refresh` | `RefreshTokenStoreTest`, `AuthSessionServiceTest`, `AuthSessionIntegrationTest.refresh_rotatesTokens_andRejectsReuseOfTheOldOne` | Estado en memoria: se pierde al reiniciar |
+| 3.4.4 | Revocación / cierre de sesión | `AuthSessionService.logout`, filtro con `isAccessTokenRevoked(jti)` | `POST /api/auth/logout`; token revocado responde 401 | `JwtAuthenticationFilterRevocationTest`, `AuthSessionIntegrationTest.logout_revokesTheAccessToken_andTheRefreshToken` | Cierra la sesión en todos los dispositivos del usuario |
+| 3.4.5 | Protección contra fuerza bruta | `core/security/LoginAttemptStore`: 5 intentos / 15 min, bloqueo de 15 min | Login responde `429` con `Retry-After` y `errorCode = TOO_MANY_LOGIN_ATTEMPTS` | `LoginAttemptStoreTest`, `AuthSessionIntegrationTest.bruteForce_locksTheAccount_evenForTheCorrectPassword` | Permite bloquear temporalmente cuentas ajenas |
+| 3.4.6 | Autorización por rol | `core/config/SecurityConfig` (matchers) y `@PreAuthorize` en controladores | `403` al usar un rol no permitido | `services/controller/ServiceControllerSecurityTest`, `users/controller/ClientControllerSecurityTest`, `reservations/controller/AvailabilityControllerSecurityTest` | Roles fijos (`CLIENTE`, `PROVEEDOR`, `ADMIN`) |
+| 3.4.7 | Autorización por atributos (propiedad y estado) | Verificación de propiedad en `services/service/ServiceServiceImpl`, `resources/service/RecursoServiceImpl`; políticas de estado en `reservations/service/Reserva*Policy`; cuenta inactiva en `UserDetailsImpl.isEnabled` | `403` al modificar recursos ajenos; cuenta inactiva no autentica | `resources/service/RecursoServiceImplTest`, `reservations/service/ReservaCancellationPolicyTest`, `reservations/service/ReservaReschedulePolicyTest`, `users/controller/LoginInactiveAccountIntegrationTest` | Reglas en la capa de servicio, no en un motor de políticas |
+| 3.4.8 | Aislamiento de origen (CORS) y sesión sin estado | `SecurityConfig`: orígenes explícitos sin comodín, sesiones `STATELESS` | Preflight desde un origen no permitido sin `Access-Control-Allow-Origin` | `core/config/CorsPreflightTest`, `SecurityConfigCorsTest` | Hay que declarar cada origen nuevo |
+| 3.4.9 | Protección del endpoint de métricas | `SecurityConfig` (`X-Metrics-Token`), `render.yaml` (`METRICS_TOKEN` generado) | `GET /actuator/prometheus` sin cabecera responde 401 | `core/observability/MetricsTokenGuardIntegrationTest` | Sin token en local (entorno de desarrollo) |
+| 3.4.10 | Evaluación de MFA / OIDC | Decisión documentada con análisis de riesgo y criterios de reconsideración | [ADR-003](adrs/ADR-003-stateless-jwt-refresh-revocation-and-abac-security.md) | No aplica (decisión de alcance) | Se acepta un riesgo residual bajo-medio por no haber datos financieros ni sensibles |

@@ -4,6 +4,7 @@ import com.udea.service_platform.modules.core.filter.TraceIdFilter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -44,6 +45,8 @@ public class GlobalExceptionHandler {
     static final String CODE_MALFORMED_REQUEST = "MALFORMED_REQUEST";
     static final String CODE_INVALID_PARAMETER = "INVALID_PARAMETER";
     static final String CODE_INTERNAL_ERROR = "INTERNAL_ERROR";
+    static final String CODE_TOO_MANY_LOGIN_ATTEMPTS = "TOO_MANY_LOGIN_ATTEMPTS";
+    static final String CODE_INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN";
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
@@ -110,6 +113,22 @@ public class GlobalExceptionHandler {
         Map<String, Object> details = Map.of("parameter", ex.getName());
         return ResponseEntity.badRequest().body(body(CODE_INVALID_PARAMETER,
                 "El parámetro '" + ex.getName() + "' tiene un formato inválido", details));
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<Map<String, Object>> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex) {
+        log.warn("Login bloqueado temporalmente; reintentar en {} s", ex.getRetryAfterSeconds());
+        Map<String, Object> details = Map.of("retryAfterSeconds", ex.getRetryAfterSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(body(CODE_TOO_MANY_LOGIN_ATTEMPTS, ex.getMessage(), details));
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
+        log.warn("Refresh token rechazado");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(body(CODE_INVALID_REFRESH_TOKEN, ex.getMessage(), null));
     }
 
     @ExceptionHandler(Exception.class)

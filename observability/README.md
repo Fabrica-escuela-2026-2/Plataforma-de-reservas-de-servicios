@@ -39,13 +39,22 @@ docker compose --profile observability up --build
 PROMETHEUS_CONFIG=prometheus-host.yml docker compose --profile observability up prometheus grafana
 ```
 
+### Si usa WSL2 con Docker Desktop (Windows)
+
+`host.docker.internal` apunta a Windows, no a Ubuntu, por lo que Prometheus mostraria el target `DOWN`
+(`connection refused`). Use el script, que apunta Prometheus a la IP actual de WSL (cambia en cada reinicio):
+
+```bash
+./observability/start-wsl.sh
+```
+
 ## 4. Verificar
 
 | Qué | Dónde |
 |---|---|
 | Métricas crudas de la app | http://localhost:8080/actuator/prometheus |
 | Prometheus → Status → Targets (debe decir `UP`) | http://localhost:9090/targets |
-| Grafana (usuario `admin`) con el dashboard ya cargado | http://localhost:3001 |
+| Grafana (usuario `admin`) con el dashboard ya cargado (tarda ~30 s en arrancar) | http://localhost:3001 |
 
 Para que los paneles tengan datos:
 

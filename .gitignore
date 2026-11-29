@@ -37,3 +37,6 @@ out/
 ### VS Code ###
 .vscode/
 *.class
+
+# Config local de Prometheus generada por observability/start-wsl.sh (IP de WSL)
+observability/prometheus/prometheus-wsl.yml

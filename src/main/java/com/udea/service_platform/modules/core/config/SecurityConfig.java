@@ -62,7 +62,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Rutas públicas de Swagger / OpenAPI
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/api/users/register", "/api/roles", "/api/auth/login", "/error").permitAll()
+                .requestMatchers("/api/users/register", "/api/roles", "/api/auth/login", "/api/auth/refresh", "/error").permitAll()
                 // Observabilidad: sonda de salud publica (health checks de Render) y metricas
                 // opcionamente protegidas con el header X-Metrics-Token (app.metrics.token).
                 // El resto de /actuator/** sigue tras la autenticacion.
