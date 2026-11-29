@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 public class JwtUtil {
@@ -24,6 +25,8 @@ public class JwtUtil {
 
     public String generateToken(String correo, Long idUsuario, String rol) {
         return Jwts.builder()
+                // jti unico por token: permite revocarlo individualmente (logout)
+                .id(UUID.randomUUID().toString())
                 .subject(correo)
                 .claim("id_usuario", idUsuario)
                 .claim("rol", rol)
@@ -35,6 +38,15 @@ public class JwtUtil {
 
     public String extractCorreo(String token) {
         return extractClaims(token).getSubject();
+    }
+
+    /** Identificador unico del token (claim {@code jti}); {@code null} en tokens emitidos antes de su introduccion. */
+    public String extractJti(String token) {
+        return extractClaims(token).getId();
+    }
+
+    public Date extractExpiration(String token) {
+        return extractClaims(token).getExpiration();
     }
 
     public String extractRol(String token) {

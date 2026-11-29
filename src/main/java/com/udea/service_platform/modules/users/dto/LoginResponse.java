@@ -1,5 +1,6 @@
 package com.udea.service_platform.modules.users.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 @Getter
@@ -14,4 +15,8 @@ public class LoginResponse {
     private String nombre;
     private String correo;
     private String rol;
+
+    /** Aditivo: token opaco de un solo uso para renovar la sesion en /api/auth/refresh. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String refreshToken;
 }
